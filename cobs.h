@@ -28,38 +28,60 @@ constexpr std::size_t packageFromPayloadSize(size_t N) {
 }
 
 std::size_t cobsEncode(uint8_t* dst_ptr, const uint8_t* src_begin, const uint8_t* src_end);
-std::size_t cobsDecode(uint8_t* dst_ptr, const uint8_t* src_ptr);
+std::size_t cobsDecode(uint8_t* dst_ptr, const uint8_t* src_ptr,
+                       std::size_t src_length);
 
 template <std::size_t N>
 class CobsReader final {
    public:
     void AppendToBuffer(char c) {
+        const uint8_t byte = static_cast<uint8_t>(c);
         if (done) {
-            // first byte of a new message
-            done = false;
-            buffer_length = 0;
+            reset();
         }
 
-        buffer[buffer_length++] = c;
-
-        if (c && buffer_length == N) {
-            // buffer overflow, probably due to errors in data
-            buffer_length = 0;
+        if (discarding) {
+            if (!byte) {
+                reset();
+            }
             return;
         }
 
-        if (!c) {
-            buffer_length = cobsDecode(buffer, buffer);
-            if (!buffer_length)
-                buffer[0] = 1;
-            for (std::size_t i = 1; i < buffer_length; ++i)
-                buffer[0] ^= buffer[i];
-            // It is done only if the check results in a zero
-            if (!buffer[0]) {
-                output_start = 1;
-                done = true;
+        if (byte) {
+            if (buffer_length >= N - 1) {
+                buffer_length = 0;
+                discarding = true;
+                return;
             }
+            buffer[buffer_length++] = byte;
+            return;
         }
+
+        if (!buffer_length) {
+            reset();
+            return;
+        }
+
+        buffer[buffer_length] = 0;
+        const std::size_t decoded_length =
+            cobsDecode(buffer, buffer, buffer_length);
+        bool checksum_ok = decoded_length > 0;
+        if (checksum_ok) {
+            uint8_t checksum = buffer[0];
+            for (std::size_t i = 1; i < decoded_length; ++i) {
+                checksum ^= buffer[i];
+            }
+            checksum_ok = checksum == 0;
+        }
+
+        if (!checksum_ok) {
+            reset();
+            return;
+        }
+
+        buffer_length = decoded_length;
+        output_start = 1;
+        done = true;
     }
 
     template <class T>
@@ -108,10 +130,18 @@ class CobsReader final {
     }
 
    private:
+    void reset() {
+        output_start = 1;
+        buffer_length = 0;
+        done = false;
+        discarding = false;
+    }
+
     uint8_t buffer[N];
     std::size_t output_start{1};
     std::size_t buffer_length{0};
     bool done{false};
+    bool discarding{false};
 };
 
 template <std::size_t N>

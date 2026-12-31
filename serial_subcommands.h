@@ -10,6 +10,7 @@
 #include "serial_impl.h"
 
 #include "autopilot.h"
+#include "SafetyBridge.h"
 #include "command.h"
 #include "debug.h"
 #include "loop_stopper.h"
@@ -47,6 +48,9 @@ enum SerialComm::Commands : uint8_t {
     SET_AUTOPILOT,
     END_OF_COMMANDS,
 };
+
+static_assert(SerialComm::Commands::SET_SERIAL_RC == FB_COMMAND_SET_SERIAL_RC,
+              "SET_SERIAL_RC command bit differs from Rust contract");
 
 // Assigns a subcommand to a flag, whereby the input is named "input"
 #define DO_SUBCOMMAND(name) \
@@ -207,11 +211,7 @@ DO_SUBCOMMAND(SET_SERIAL_RC) {
     if (!input.ParseInto(enabled, throttle, pitch, roll, yaw, auxmask)) {
         return false;
     }
-    if (enabled) {
-        serial_rc_.update(auxmask, throttle, pitch, roll, yaw);
-    } else {
-        serial_rc_.clear();
-    }
+    safety_.accept(micros(), enabled != 0, throttle, pitch, roll, yaw, auxmask);
     return true;
 }
 

@@ -8,6 +8,7 @@
 #define task_runner_h
 
 #include <Arduino.h>
+#include <algorithm>
 #include "utility/clock.h"
 
 using TaskPtr = bool (*)();

@@ -1,3 +1,6 @@
+# PlatformIO build products and downloaded project libraries
+.pio/
+
 # Object files
 *.o
 *.ko
