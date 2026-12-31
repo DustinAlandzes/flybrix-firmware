@@ -20,6 +20,7 @@ class State;
 class StateFlag;
 class Imu;
 class Autopilot;
+class SafetyBridge;
 struct Systems;
 struct PowerMonitor;
 struct ControlVectors;
@@ -38,7 +39,7 @@ class SerialRc final {
         fresh_ = false;
         return {status, command_};
     }
-    void update(uint8_t auxmask, uint16_t throttle, uint16_t pitch, uint16_t roll, uint16_t yaw) {
+    void update(uint8_t auxmask, int16_t throttle, int16_t pitch, int16_t roll, int16_t yaw) {
         command_.parseAuxMask(auxmask);
         command_.throttle = throttle;
         command_.pitch = pitch;
@@ -96,6 +97,7 @@ class SerialComm {
     void ProcessData(CobsReaderBuffer& data_input, bool allow_response);
 
     bool processBluetoothCommand();
+    bool processUsbCommand();
 
     template <std::size_t N>
     void WriteToOutput(CobsPayload<N>& payload, bool use_logger = false) const;
@@ -115,7 +117,7 @@ class SerialComm {
     PowerMonitor& pwr_;
     RcCommand& command_vector_;
     RcMux<SerialRc, Receiver>& rc_mux_;
-    SerialRc& serial_rc_;
+    SafetyBridge& safety_;
     Autopilot& autopilot_;
     ControlVectors& control_vectors_;
 

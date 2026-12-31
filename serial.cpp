@@ -5,6 +5,7 @@
 */
 
 #include "serial.h"
+#include "SafetyBridge.h"
 #include "BMP280.h"
 #include "command.h"
 #include "control.h"
@@ -13,6 +14,7 @@
 #include "state.h"
 #include "stateFlag.h"
 #include "systems.h"
+#include "usbModeSelector.h"
 
 namespace {
 
@@ -66,7 +68,7 @@ SerialComm::SerialComm(Systems& systems, const volatile uint16_t* ppm)
       pwr_(systems.pwr),
       command_vector_(systems.command_vector),
       rc_mux_(systems.rc_mux),
-      serial_rc_(systems.serialRc()),
+      safety_(systems.safety),
       autopilot_(systems.autopilot),
       control_vectors_(systems.control_vectors) {
 }
@@ -79,6 +81,22 @@ bool SerialComm::processBluetoothCommand(){
         did_something = true;
     }
     return did_something;
+}
+
+bool SerialComm::processUsbCommand() {
+    CobsReaderBuffer* data_input = usb_readData();
+    if (data_input == nullptr) {
+        return false;
+    }
+
+    MessageType code;
+    if (!data_input->PeekInto(code) || code != MessageType::Command) {
+        return false;
+    }
+
+    usb_mode::set(usb_mode::BLUETOOTH_MIRROR);
+    ProcessData(*data_input, true);
+    return true;
 }
 
 void SerialComm::ProcessData(CobsReaderBuffer& data_input, bool allow_response) {

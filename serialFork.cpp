@@ -76,10 +76,10 @@ class Channel{
         data_output = new ChannelBuffer(bufferCount, bufferChunk);
     };
 
-    virtual uint8_t _serial_available();
-    virtual uint8_t _serial_read();
-    virtual uint8_t _serial_write(const uint8_t *data, size_t length);
-    virtual void _serial_flush();
+    virtual uint8_t _serial_available() = 0;
+    virtual uint8_t _serial_read() = 0;
+    virtual uint8_t _serial_write(const uint8_t *data, size_t length) = 0;
+    virtual void _serial_flush() = 0;
 
     bool get() {
         bool did_work{false};
@@ -291,6 +291,10 @@ bool bluetooth_sendData(){
 
 bool bluetooth_getData(){
     return bluetooth.get();
+}
+
+CobsReaderBuffer* usb_readData(){
+    return usb_comm.read();
 }
 
 CobsReaderBuffer* bluetooth_readData(){

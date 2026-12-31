@@ -97,6 +97,13 @@ bool updateControlVectors() {
     return true;
 }
 
+bool processSafetyInput() {
+    const SafetyOutput output = sys.safety.step(micros());
+    sys.serialRc().update(output.aux_mask, output.throttle, output.pitch,
+                          output.roll, output.yaw);
+    return true;
+}
+
 bool processPilotInput() {
     sys.command_vector = sys.pilot.processCommands(sys.rc_mux.query());
     return true;
@@ -200,34 +207,40 @@ bool bluetooth_processCommand() {
     return sys.conf.processBluetoothCommand();
 }
 
+bool usb_processCommand() {
+    return sys.conf.processUsbCommand();
+}
+
 #define AVERAGE_DELAY_TARGET_USEC 1400
 
 TaskRunner tasks[] = {
     {"print tasks       ", printTasks, 20/*sec*/*1000*1000, false, true},  // ( pause ) debug printing interval, enabled? (t/f), force to always log stats
     {"loop count        ", updateLoopCount, AVERAGE_DELAY_TARGET_USEC},   // (<   5us)
+    {"safety guard      ", processSafetyInput, hzToMicros(40)},           // guard every serial RC handoff
     {"pilot input       ", processPilotInput, hzToMicros(40)},            // (< 160us) cPPM signals come at ~40Hz
     {"send bluetooth    ", bluetooth_send, 33000 /*usec*/},               // (<  20us) Rigado BMDWare limited to 20B each 30msec
     {"process bluetooth ", bluetooth_processCommand, hzToMicros(40)},     // (< 265us) we expect 20Hz rcData; oversample
     {"control vectors   ", updateControlVectors, hzToMicros(320)},        // (< 260us) match state updates
     {"send SD block     ", sd_send, hzToMicros(300)},                     // (< 220us) slower requires larger buffer
     {"update lights     ", updateIndicatorLights, hzToMicros(30)},        // (< 160us) keep at 30Hz for visual effects
-    {"SD state out      ", sd_writeState, hzToMicros(1)},                 // (< 200us) set dynamically; set index in #define below [8]
+    {"SD state out      ", sd_writeState, hzToMicros(1)},                 // (< 200us) set dynamically
     {"update i2c        ", updateI2C, hzToMicros(300)},                   // (< 465us) update often
     {"get bluetooth     ", bluetooth_get, hzToMicros(300)},               // (<  85us)
-    {"serial state out  ", serial_writeState, hzToMicros(1)},             // (<  55us) set dynamically; set index in #define below [11]
+    {"serial state out  ", serial_writeState, hzToMicros(1)},             // (<  55us) set dynamically
     {"run imu           ", performInertialMeasurement, hzToMicros(160)},  // (<  30us) gyro rate is 184Hz
     {"pressure sensor   ", processPressureSensor, hzToMicros(26.3)},      // (<  30us) bmp280 datasheet output data rate
     {"check battery     ", checkBatteryUse, hzToMicros(10)},              // (<  30us)
     {"update magnet     ", updateMagnetometer, hzToMicros(10)},           // (<  30us)
     {"get usb           ", usb_get, hzToMicros(100)},                     // (?)
+    {"process usb       ", usb_processCommand, hzToMicros(40)},           // local bench command transport
     {"send usb          ", usb_send, hzToMicros(100)},                    // (?)
     {"autopilot         ", runAutopilot, hzToMicros(1), false},           // (?) future feature; turn off for now
     {"state estimate    ", updateStateEstimate, hzToMicros(640)},         // (1340us + 700us) split in two calls; should be ~2x gyro rate
 };
-#define TASK_COUNT 20
-#define SD_STATE_OUT tasks[8]
-#define SERIAL_STATE_OUT tasks[11]
-#define STATE_ESTIMATE tasks[19]
+#define TASK_COUNT 22
+#define SD_STATE_OUT tasks[9]
+#define SERIAL_STATE_OUT tasks[12]
+#define STATE_ESTIMATE tasks[21]
 
 float sd_max_rate_Hz = 200.0f; // actual rate is ~197Hz
 

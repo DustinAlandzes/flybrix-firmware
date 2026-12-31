@@ -8,6 +8,7 @@
 #define SYSTEMS_H
 
 #include "BMP280.h"
+#include "SafetyBridge.h"
 #include "imu.h"
 #include "command.h"
 #include "config.h"
@@ -35,6 +36,7 @@ struct Systems {
     State state;
     LED led;
 
+    SafetyBridge safety;
     RcMux<SerialRc, Receiver> rc_mux;
 
     BMP280 bmp;

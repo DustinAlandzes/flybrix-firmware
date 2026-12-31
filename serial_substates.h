@@ -10,6 +10,7 @@
 #include "serial_impl.h"
 
 #include "BMP280.h"
+#include "SafetyBridge.h"
 #include "power.h"
 #include "stateFlag.h"
 #include "imu.h"
@@ -43,10 +44,10 @@ enum SerialComm::States : uint8_t {
     KINE_RATE,
     KINE_ALTITUDE,
     LOOP_COUNT,
-    END_OF_STATES,
+    END_OF_STATES = FB_STATE_SAFETY + 1,
 };
 
-static_assert(SerialComm::States::END_OF_STATES == 27, "Added/removed states not acknowledged");
+static_assert(SerialComm::States::END_OF_STATES == 28, "Added/removed states not acknowledged");
 
 // Reads part of the state into a COBS payload, named "payload"
 #define READ_SUBSTATE(name) \
@@ -124,6 +125,11 @@ READ_SUBSTATE_PAYLOAD(KINE_ANGLE, state_.getKinematics().angle)
 READ_SUBSTATE_PAYLOAD(KINE_RATE, state_.getKinematics().rate)
 READ_SUBSTATE_PAYLOAD(KINE_ALTITUDE, state_.getKinematics().altitude)
 READ_SUBSTATE_PAYLOAD(LOOP_COUNT, state_.loopCount)
+
+template <>
+inline void SerialComm::readSubstate<FB_STATE_SAFETY>(CobsPayloadGeneric& payload) const {
+    payload.Append(uint8_t(FB_SAFETY_PROTOCOL_VERSION), safety_.mode());
+}
 
 #undef READ_SUBSTATE
 #undef READ_SUBSTATE_PAYLOAD
