@@ -30,22 +30,28 @@ size_t cobsEncode(uint8_t* dst_ptr, const uint8_t* src_begin, const uint8_t* src
     return dst_ptr - dst_begin + 1;
 }
 
-std::size_t cobsDecode(uint8_t* dst_ptr, const uint8_t* src_ptr) {
-    uint8_t* dst_start{dst_ptr};
-    std::size_t leftover_length{0};
-    bool append_zero = false;
+std::size_t cobsDecode(uint8_t* dst_ptr, const uint8_t* src_ptr,
+                       std::size_t src_length) {
+    std::size_t dst_length = 0;
+    std::size_t src_offset = 0;
 
-    while (*src_ptr) {
-        if (!leftover_length) {
-            if (append_zero)
-                *dst_ptr++ = 0;
-            leftover_length = *src_ptr++ - 1;
-            append_zero = leftover_length < 0xFE;
-        } else {
-            --leftover_length;
-            *dst_ptr++ = *src_ptr++;
+    while (src_offset < src_length) {
+        const uint8_t code = src_ptr[src_offset++];
+        if (!code) {
+            return 0;
+        }
+
+        const std::size_t block_length = code - 1;
+        if (block_length > src_length - src_offset) {
+            return 0;
+        }
+        for (std::size_t i = 0; i < block_length; ++i) {
+            dst_ptr[dst_length++] = src_ptr[src_offset++];
+        }
+        if (code < 0xFF && src_offset < src_length) {
+            dst_ptr[dst_length++] = 0;
         }
     }
 
-    return leftover_length ? 0 : dst_ptr - dst_start;
+    return dst_length;
 }

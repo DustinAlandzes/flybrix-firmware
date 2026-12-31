@@ -98,6 +98,9 @@ bool updateControlVectors() {
 }
 
 bool processSafetyInput() {
+    if (!sys.safety.has_input()) {
+        return true;
+    }
     const SafetyOutput output = sys.safety.step(micros());
     sys.serialRc().update(output.aux_mask, output.throttle, output.pitch,
                           output.roll, output.yaw);

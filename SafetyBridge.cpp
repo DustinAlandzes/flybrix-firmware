@@ -17,6 +17,7 @@ void SafetyBridge::accept(uint32_t now_us, bool enabled, int16_t throttle,
         return;
     }
 
+    has_input_ = true;
     const FbSetpoint setpoint{throttle, pitch, roll, yaw};
     const bool arm_request = enabled && (aux_mask & SERIAL_RC_ARM_AUX_MASK);
     fb_core_on_setpoint(&core_, now_us, &setpoint, arm_request);
@@ -43,4 +44,8 @@ uint8_t SafetyBridge::mode() const {
 
 bool SafetyBridge::ready() const {
     return ready_;
+}
+
+bool SafetyBridge::has_input() const {
+    return has_input_;
 }

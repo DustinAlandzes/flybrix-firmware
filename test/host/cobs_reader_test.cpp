@@ -77,6 +77,14 @@ int main() {
     feed(reader, next);
     expect(reader, second);
 
+    const uint8_t malformed_block[]{5, 1, 2};
+    uint8_t bounded_output[]{0xa5, 0xa5, 0xa5, 0xa5};
+    assert(cobsDecode(bounded_output, malformed_block,
+                      sizeof(malformed_block)) == 0);
+    for (uint8_t byte : bounded_output) {
+        assert(byte == 0xa5);
+    }
+
     std::vector<uint8_t> payload(300);
     for (std::size_t i = 0; i < payload.size(); ++i) {
         payload[i] = i % 31 == 0 ? 0 : static_cast<uint8_t>(i);
@@ -88,7 +96,8 @@ int main() {
                                           terminated.data() + terminated.size());
     encoded.resize(length);
     std::vector<uint8_t> decoded(payload.size());
-    assert(cobsDecode(decoded.data(), encoded.data()) == payload.size());
+    assert(cobsDecode(decoded.data(), encoded.data(), encoded.size() - 1) ==
+           payload.size());
     assert(decoded == payload);
 
     std::cout << "cobs reader recovery tests passed\n";

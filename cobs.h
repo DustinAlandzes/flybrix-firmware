@@ -28,7 +28,8 @@ constexpr std::size_t packageFromPayloadSize(size_t N) {
 }
 
 std::size_t cobsEncode(uint8_t* dst_ptr, const uint8_t* src_begin, const uint8_t* src_end);
-std::size_t cobsDecode(uint8_t* dst_ptr, const uint8_t* src_ptr);
+std::size_t cobsDecode(uint8_t* dst_ptr, const uint8_t* src_ptr,
+                       std::size_t src_length);
 
 template <std::size_t N>
 class CobsReader final {
@@ -62,7 +63,8 @@ class CobsReader final {
         }
 
         buffer[buffer_length] = 0;
-        const std::size_t decoded_length = cobsDecode(buffer, buffer);
+        const std::size_t decoded_length =
+            cobsDecode(buffer, buffer, buffer_length);
         bool checksum_ok = decoded_length > 0;
         if (checksum_ok) {
             uint8_t checksum = buffer[0];

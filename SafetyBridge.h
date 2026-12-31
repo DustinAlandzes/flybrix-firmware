@@ -24,10 +24,12 @@ class SafetyBridge final {
 
     uint8_t mode() const;
     bool ready() const;
+    bool has_input() const;
 
    private:
     FbCore core_{};
     bool ready_{false};
+    bool has_input_{false};
 };
 
 #endif

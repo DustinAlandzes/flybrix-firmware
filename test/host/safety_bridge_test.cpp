@@ -81,12 +81,22 @@ bool consume_serial_frame(CobsReaderBuffer& reader, SafetyBridge& bridge,
 int main() {
     SafetyBridge bridge;
     assert(bridge.ready());
+    assert(!bridge.has_input());
     SafetyOutput output = bridge.step(0);
     assert(output.mode == FB_MODE_DISARMED);
     assert(output.aux_mask == 0 && output.throttle == 0 && output.pitch == 0 &&
            output.roll == 0 && output.yaw == 0);
 
+    SafetyBridge ownership;
+    assert(!ownership.has_input());
+    accept(ownership, 0, false, 1000);
+    assert(ownership.has_input());
+    output = ownership.step(0);
+    assert(output.mode == FB_MODE_DISARMED && output.aux_mask == 0 &&
+           output.throttle == 0);
+
     accept(bridge, 5 * MS, true, 0);
+    assert(bridge.has_input());
     assert(bridge.step(10 * MS).mode == FB_MODE_DISARMED);
 
     uint32_t now = 20 * MS;
